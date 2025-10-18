@@ -7,7 +7,7 @@ spring:
   datasource:
     url: jdbc:sqlserver://localhost:1433;encrypt=false;databaseName=autoglass
     username: sa
-    password: YourStrong!Passw0rd
+    password: randomPassword123@
   jpa:
     hibernate:
       ddl-auto: validate
