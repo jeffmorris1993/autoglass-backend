@@ -26,21 +26,19 @@ public class LocalFileController {
     }
 
     // PUT /uploads/{sessionId}/{purpose}/{filename}
-    @PutMapping(
-            value = "/uploads/{sessionId}/{purpose}/{filename}",
-            consumes = MediaType.ALL_VALUE // accept any content-type (image/jpeg, image/png, etc.)
-    )
+    @PutMapping("/uploads/{sessionId}/{purpose}/{filename}")
     public void put(@PathVariable String sessionId,
                     @PathVariable String purpose,
                     @PathVariable String filename,
-                    @RequestBody InputStream body) throws IOException {
+                    jakarta.servlet.http.HttpServletRequest request) throws IOException {
         Path file = resolveSafe("uploads/%s/%s/%s".formatted(sessionId, purpose, filename));
         Files.createDirectories(file.getParent());
-        try (OutputStream out = Files.newOutputStream(
-                file, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING)) {
-            StreamUtils.copy(body, out);
+        try (InputStream in = request.getInputStream();
+             OutputStream out = Files.newOutputStream(file, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING)) {
+            in.transferTo(out);
         }
     }
+
 
     // GET to serve the file back (useful for later review / image analysis)
     @GetMapping(value = "/uploads/{sessionId}/{purpose}/{filename}")
