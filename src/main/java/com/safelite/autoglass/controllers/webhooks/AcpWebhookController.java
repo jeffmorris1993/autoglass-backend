@@ -21,7 +21,7 @@ public class AcpWebhookController {
         e.setType("ACP_WEBHOOK_RECEIVED");
         e.setSubjectId(headers.getOrDefault("x-acp-event-id", "unknown"));
         e.setPayloadJson(payload);
-        e.setCreatedAt(OffsetDateTime.now(ZoneOffset.UTC));
+        e.setCreatedAt(OffsetDateTime.now(ZoneOffset.UTC).toLocalDateTime());
         events.save(e);
     }
 }

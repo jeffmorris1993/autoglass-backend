@@ -4,7 +4,7 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
-import java.time.OffsetDateTime;
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "offers", indexes = {
@@ -23,5 +23,5 @@ public class OfferEntity {
     private String snapshotJson; // immutable: items, subtotal, currency, window, shop, distance
 
     @Column(name = "created_at", nullable = false)
-    private OffsetDateTime createdAt;
+    private LocalDateTime createdAt;
 }

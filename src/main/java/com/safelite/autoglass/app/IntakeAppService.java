@@ -31,8 +31,8 @@ public class IntakeAppService {
         SessionEntity s = new SessionEntity();
         s.setId(sessionId);
         s.setCurrentState(SessionState.COLLECTING_DETAILS);
-        s.setCreatedAt(OffsetDateTime.now());
-        s.setUpdatedAt(OffsetDateTime.now());
+        s.setCreatedAt(OffsetDateTime.now().toLocalDateTime());
+        s.setUpdatedAt(OffsetDateTime.now().toLocalDateTime());
         sessions.save(s);
 
         Map<String,String> missing = new LinkedHashMap<>();
@@ -46,7 +46,7 @@ public class IntakeAppService {
 
     public CreateResponse update(String sessionId, UpdateRequest req) {
         SessionEntity s = sessions.findById(sessionId).orElseThrow();
-        s.setUpdatedAt(OffsetDateTime.now());
+        s.setUpdatedAt(OffsetDateTime.now().toLocalDateTime());
         sessions.save(s);
 
         IntakeEntity i = intakes.findById(sessionId).orElseGet(() -> {

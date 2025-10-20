@@ -6,7 +6,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.math.BigDecimal;
-import java.time.OffsetDateTime;
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "orders", indexes = {
@@ -28,10 +28,10 @@ public class OrderEntity {
     private BigDecimal finalPrice;
 
     @Column(name = "window_start", nullable = false)
-    private OffsetDateTime windowStart;
+    private LocalDateTime windowStart;
 
     @Column(name = "window_end", nullable = false)
-    private OffsetDateTime windowEnd;
+    private LocalDateTime windowEnd;
 
     @Column(name = "tech_json", columnDefinition = "NVARCHAR(MAX)")
     private String techJson; // { name, phone }
@@ -41,5 +41,5 @@ public class OrderEntity {
     private OrderStatus status; // BOOKED | IN_PROGRESS | DONE | CANCELED
 
     @Column(name = "created_at", nullable = false)
-    private OffsetDateTime createdAt;
+    private LocalDateTime createdAt;
 }

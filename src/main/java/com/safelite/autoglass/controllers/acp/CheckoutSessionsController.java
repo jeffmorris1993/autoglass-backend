@@ -45,7 +45,7 @@ public class CheckoutSessionsController {
         he.setId(hold.holdId());
         he.setSessionId(req.session_id());
         he.setOfferId(req.offer_id());
-        he.setExpiresAt(OffsetDateTime.ofInstant(hold.expiresAt(), ZoneOffset.UTC));
+        he.setExpiresAt(OffsetDateTime.ofInstant(hold.expiresAt(), ZoneOffset.UTC).toLocalDateTime());
         he.setStatus(HoldStatus.ACTIVE);
         he.setSummaryJson(writeJson(hold.summary()));
         holds.save(he);
@@ -79,7 +79,7 @@ public class CheckoutSessionsController {
         pe.setAmount(amountDue);
         pe.setCurrency("USD");
         pe.setStatus(PaymentStatus.succeeded); // mocked: succeed immediately
-        pe.setUpdatedAt(OffsetDateTime.now(ZoneOffset.UTC));
+        pe.setUpdatedAt(OffsetDateTime.now(ZoneOffset.UTC).toLocalDateTime());
         payments.save(pe);
 
         OrderConfirmResponse conf = scheduler.confirm(new OrderConfirmRequest(he.getSessionId(), he.getId(), "succeeded", pe.getId()));
@@ -89,11 +89,11 @@ public class CheckoutSessionsController {
         oe.setSessionId(he.getSessionId());
         oe.setHoldId(he.getId());
         oe.setFinalPrice(amountDue);
-        oe.setWindowStart(OffsetDateTime.ofInstant(conf.window().start(), ZoneOffset.UTC));
-        oe.setWindowEnd(OffsetDateTime.ofInstant(conf.window().end(), ZoneOffset.UTC));
+        oe.setWindowStart(OffsetDateTime.ofInstant(conf.window().start(), ZoneOffset.UTC).toLocalDateTime());
+        oe.setWindowEnd(OffsetDateTime.ofInstant(conf.window().end(), ZoneOffset.UTC).toLocalDateTime());
         oe.setTechJson(writeJson(conf.technician()));
         oe.setStatus(OrderStatus.BOOKED);
-        oe.setCreatedAt(OffsetDateTime.now(ZoneOffset.UTC));
+        oe.setCreatedAt(OffsetDateTime.now(ZoneOffset.UTC).toLocalDateTime());
         orders.save(oe);
 
         pe.setOrderId(oe.getId());
@@ -148,7 +148,7 @@ public class CheckoutSessionsController {
                 totals,
                 List.of(),
                 List.of(),
-                he.getExpiresAt().toInstant()
+                he.getExpiresAt().toInstant(ZoneOffset.UTC)
         );
     }
 
@@ -162,7 +162,7 @@ public class CheckoutSessionsController {
         e.setType(type);
         e.setSubjectId(subjectId);
         e.setPayloadJson(writeJson(payload));
-        e.setCreatedAt(OffsetDateTime.now(ZoneOffset.UTC));
+        e.setCreatedAt(OffsetDateTime.now(ZoneOffset.UTC).toLocalDateTime());
         events.save(e);
     }
 
