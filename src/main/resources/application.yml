@@ -1,9 +1,6 @@
 spring:
   profiles:
-    active: mock
-  jackson:
-    serialization:
-      WRITE_DATES_AS_TIMESTAMPS: false
+    active: mock   # keep your mock profile (loads local upload service)
   datasource:
     url: jdbc:sqlserver://localhost:1433;encrypt=false;databaseName=autoglass
     username: sa
@@ -22,8 +19,15 @@ server:
   port: 8080
 
 security:
-  bearerToken: "dev-token-please-change"  # simple bearer for dev
+  bearerToken: "dev-token-please-change"
 
+# === Local upload config (used by UploadsServiceLocal) ===
+uploads:
+  local:
+    dir: /tmp/autoglass-uploads
+    baseUrl: http://localhost:8080
+
+# keep your S3 config for when you flip to the "s3" profile later
 aws:
   s3:
     bucket: "autoglass-dev-uploads"

@@ -16,7 +16,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 
-@Service @Profile({"mock","prod"})
+@Service @Profile("s3")
 public class UploadsServiceS3 implements UploadsService {
 
     @Value("${aws.s3.bucket}") String bucket;
