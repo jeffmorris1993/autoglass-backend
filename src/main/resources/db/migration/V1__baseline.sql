@@ -29,7 +29,7 @@ CREATE TABLE offers (
 CREATE INDEX ix_offers_session ON offers(session_id);
 
 CREATE TABLE holds (
-                       hold_id        VARCHAR(40) PRIMARY KEY,
+                       hold_id        VARCHAR(50) PRIMARY KEY,
                        session_id     VARCHAR(36) NOT NULL,
                        offer_id       VARCHAR(40) NOT NULL,
                        expires_at     DATETIME2 NOT NULL,
@@ -46,7 +46,7 @@ CREATE UNIQUE INDEX ux_holds_session_offer_active ON holds(session_id, offer_id)
 CREATE TABLE orders (
                         order_id       VARCHAR(40) PRIMARY KEY,
                         session_id     VARCHAR(36) NOT NULL,
-                        hold_id        VARCHAR(40) NOT NULL,
+                        hold_id        VARCHAR(50) NOT NULL,
                         final_price    DECIMAL(10,2) NOT NULL,
                         window_start   DATETIME2 NOT NULL,
                         window_end     DATETIME2 NOT NULL,
@@ -84,12 +84,12 @@ CREATE INDEX ix_events_subject_created ON events(subject_id, created_at);
 CREATE TABLE idempotency_keys (
                                   id            BIGINT IDENTITY PRIMARY KEY,
                                   route         VARCHAR(120) NOT NULL,
-                                  keyHash       VARCHAR(128) NOT NULL,
+                                  key_hash       VARCHAR(128) NOT NULL,
                                   response_hash VARCHAR(128) NULL,
                                   created_at    DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
                                   expires_at    DATETIME2 NOT NULL
 );
-ALTER TABLE idempotency_keys ADD CONSTRAINT uc_idem_route_key UNIQUE(route, keyHash);
+ALTER TABLE idempotency_keys ADD CONSTRAINT uc_idem_route_key UNIQUE(route, key_hash);
 CREATE INDEX ix_idem_expires ON idempotency_keys(expires_at);
 
 CREATE TABLE media_assets (
@@ -116,3 +116,6 @@ CREATE TABLE insurance_checks (
                                   CONSTRAINT fk_ins_checks_sessions FOREIGN KEY (session_id) REFERENCES sessions(session_id)
 );
 CREATE INDEX ix_ins_checks_session_created ON insurance_checks(session_id, created_at);
+
+
+
