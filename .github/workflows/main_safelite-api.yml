@@ -31,21 +31,11 @@ jobs:
       - name: Build with Gradle
         run: ./gradlew clean build -x test
 
-      - name: Create deployment package
-        run: |
-          mkdir -p deploy
-          cp build/libs/autoglass-0.0.1-SNAPSHOT.jar deploy/
-          if [ -f Procfile ]; then
-            cp Procfile deploy/
-          fi
-          cd deploy
-          zip -r ../autoglass-eb-bundle.zip .
-
       - name: Upload artifact for deployment job
         uses: actions/upload-artifact@v4
         with:
           name: java-app
-          path: autoglass-eb-bundle.zip
+          path: build/libs/*.jar
 
   deploy:
     runs-on: ubuntu-latest
@@ -62,5 +52,5 @@ jobs:
         uses: azure/webapps-deploy@v3
         with:
           app-name: 'safelite-api'
-          package: 'autoglass-eb-bundle.zip'
+          package: '*.jar'
           publish-profile: ${{ secrets.AZUREAPPSERVICE_PUBLISHPROFILE_64264CE5F5B249ED8E1B4152E145579F }}
