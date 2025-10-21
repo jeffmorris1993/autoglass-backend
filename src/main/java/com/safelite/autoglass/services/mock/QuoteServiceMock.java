@@ -10,7 +10,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 
-@Service @Profile("mock")
+@Service @Profile({"mock","prod"})
 public class QuoteServiceMock implements QuoteService {
     @Override
     public ListResponse getOffers(ListRequest r) {

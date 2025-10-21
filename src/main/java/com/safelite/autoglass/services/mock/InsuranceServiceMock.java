@@ -8,7 +8,7 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.util.List;
 
-@Service @Profile("mock")
+@Service @Profile({"mock","prod"})
 public class InsuranceServiceMock implements InsuranceService {
     @Override
     public CheckResponse check(CheckRequest req) {

@@ -13,7 +13,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 @Service
-@Profile({"mock","local"}) // loads by default (spring.profiles.active=mock)
+@Profile({"mock","local","prod"}) // loads by default (spring.profiles.active=mock)
 public class UploadsServiceLocal implements UploadsService {
 
     @Value("${uploads.local.dir:/tmp/autoglass-uploads}")

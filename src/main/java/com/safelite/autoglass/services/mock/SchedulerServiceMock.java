@@ -11,7 +11,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
-@Service @Profile("mock")
+@Service @Profile({"mock","prod"})
 public class SchedulerServiceMock implements SchedulerService {
     @Override
     public HoldSlotResponse hold(HoldSlotRequest req) {
