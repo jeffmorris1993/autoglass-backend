@@ -1,0 +1,35 @@
+spring:
+  profiles:
+    active: prod   # This line is not needed in application-prod.yaml (it's redundant)
+  datasource:
+    url: jdbc:sqlserver://safelite-db-server.database.windows.net:1433;encrypt=true;trustServerCertificate=false;databaseName=safelite-db
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate.format_sql: true
+      hibernate.jdbc.time_zone: UTC
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+server:
+  port: 80   # Azure Web App uses port 80
+
+security:
+  bearerToken: ${SECURITY_BEARER_TOKEN:prod-secure-token-change-me}
+
+# === Azure Web App upload config ===
+uploads:
+  local:
+    dir: /home/site/wwwroot/uploads   # Azure persistent storage location
+    baseUrl: https://safelite-api.azurewebsites.net
+
+# S3 config for future use
+aws:
+  s3:
+    bucket: ${AWS_S3_BUCKET:autoglass-prod-uploads}
+    region: ${AWS_S3_REGION:us-east-1}
+    presignTtlMinutes: 15
