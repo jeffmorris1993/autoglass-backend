@@ -1,0 +1,436 @@
+openapi: 3.1.1
+info:
+  title: Autoglass Instant Checkout API
+  version: "1.0.0"
+  description: |
+    Endpoints used by the Custom GPT to run the windshield repair flow:
+    intake → details → quotes → insurance → hold → ACP checkout.
+
+servers:
+  - url: https://safelite-api-b3ckhtc8crgbgygw.eastus2-01.azurewebsites.net
+
+tags:
+  - name: Intake
+  - name: Uploads
+  - name: Quotes
+  - name: Insurance
+  - name: Scheduling
+  - name: Checkout
+  - name: Health
+
+paths:
+
+  /api/v1/intake:
+    post:
+      tags: [Intake]
+      operationId: createIntake
+      summary: Start a new session and optionally get a presigned upload URL
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                preferredLocale:
+                  type: string
+                  example: en-US
+      responses:
+        "200":
+          description: Session created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreateIntakeResponse"
+
+  /api/v1/intake/{sessionId}:
+    patch:
+      tags: [Intake]
+      operationId: updateIntake
+      summary: Update session with user details (zip, vehicle, damage, imageUrl)
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateIntakeRequest"
+            examples:
+              sample:
+                value:
+                  zip: "48009"
+                  vehicle: { year: 2020, make: "Toyota", model: "Camry" }
+                  glassPosition: "front"
+                  damageType: "crack"
+                  damageLengthInches: 8
+                  imageUrl: "https://your-host/uploads/sess_123/damage/abc.jpg"
+      responses:
+        "200":
+          description: Intake updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UpdateIntakeResponse"
+
+  /api/v1/uploads/presign:
+    post:
+      tags: [Uploads]
+      operationId: presignUpload
+      summary: Return a URL the client can PUT image bytes to
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sessionId: { type: string, description: "Optional. If omitted, backend may mint one." }
+                purpose: { type: string, example: DAMAGE }
+      responses:
+        "200":
+          description: Upload URL minted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PresignUploadResponse"
+
+  /api/v1/quotes:
+    get:
+      tags: [Quotes]
+      operationId: listQuotes
+      summary: Fetch dynamic offers for a session
+      parameters:
+        - name: sessionId
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: List of offers
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuotesListResponse"
+
+  /api/v1/insurance/check:
+    post:
+      tags: [Insurance]
+      operationId: insuranceCheck
+      summary: Check insurance coverage (mock or real)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InsuranceCheckRequest"
+            examples:
+              geico:
+                value:
+                  sessionId: "sess_123"
+                  provider: "GEICO"
+                  policyNumber: "A1B2C3D4"
+                  insuranceCardUrl: "https://your-host/uploads/sess_123/insurance/card.jpg"
+      responses:
+        "200":
+          description: Coverage response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InsuranceCheckResponse"
+
+  /api/v1/slots/hold:
+    post:
+      tags: [Scheduling]
+      operationId: holdSlot
+      summary: Temporarily reserve the chosen offer/time window
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HoldSlotRequest"
+      responses:
+        "200":
+          description: Hold placed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HoldSlotResponse"
+
+  /checkout/sessions:
+    post:
+      tags: [Checkout]
+      operationId: acpCreateCheckout
+      summary: Create an ACP checkout session from a session + offer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AcpCreateRequest"
+      responses:
+        "200":
+          description: Checkout session ready
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AcpSession"
+
+  /checkout/sessions/{id}:
+    get:
+      tags: [Checkout]
+      operationId: acpGetCheckout
+      summary: Retrieve an ACP checkout session
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Current status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AcpSession"
+
+  /checkout/sessions/{id}/confirm:
+    post:
+      tags: [Checkout]
+      operationId: acpConfirmCheckout
+      summary: Confirm the checkout (mock or real payment provider)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AcpConfirmRequest"
+            examples:
+              stripe:
+                value:
+                  payment_intent_id: "pi_test_123"
+                  provider: "stripe"
+      responses:
+        "200":
+          description: Confirmation result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AcpConfirmResponse"
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    CreateIntakeResponse:
+      type: object
+      properties:
+        sessionId: { type: string, example: "c0e7c2a6-2e8d-4b1a-a2e3-6a0c9d5a9c1a" }
+        missingFields:
+          type: object
+          additionalProperties: { type: string }
+          example: { zip: "required", vehicle: "required", glassPosition: "required" }
+        presignedUrl:
+          type: string
+          nullable: true
+          example: "https://host/uploads/sess_123/damage/abc.jpg"
+
+    UpdateIntakeRequest:
+      type: object
+      properties:
+        zip: { type: string, example: "48009" }
+        vehicle:
+          type: object
+          properties:
+            year: { type: integer, example: 2020 }
+            make: { type: string, example: "Toyota" }
+            model: { type: string, example: "Camry" }
+        glassPosition: { type: string, enum: [front, rear] }
+        damageType: { type: string, enum: [chip, crack] }
+        damageLengthInches: { type: number, example: 8 }
+        imageUrl: { type: string, nullable: true }
+    UpdateIntakeResponse:
+      type: object
+      properties:
+        sessionId: { type: string }
+        missingFields:
+          type: object
+          additionalProperties: { type: string }
+        presignedUrl: { type: string, nullable: true }
+
+    PresignUploadResponse:
+      type: object
+      properties:
+        url: { type: string, example: "https://host/uploads/sess_123/damage/uuid.jpg" }
+        expiresAt: { type: string, format: date-time }
+
+    QuotesListResponse:
+      type: object
+      properties:
+        offers:
+          type: array
+          items:
+            $ref: "#/components/schemas/Offer"
+    Offer:
+      type: object
+      properties:
+        offerId: { type: string, example: "offr_123" }
+        serviceType: { type: string, enum: [mobile, in_shop] }
+        window:
+          type: object
+          properties:
+            start: { type: string, format: date-time }
+            end: { type: string, format: date-time }
+        shop:
+          type: object
+          nullable: true
+          properties:
+            name: { type: string, example: "Local Center" }
+            address: { type: string, example: "123 Main St" }
+            distanceMiles: { type: number, example: 2.4 }
+        priceSubtotal: { type: number, example: 220.0, description: "USD dollars" }
+        lineItems:
+          type: array
+          items:
+            type: object
+            properties:
+              code: { type: string, example: "labor" }
+              amount: { type: number, example: 180.0 }
+        currency: { type: string, example: "USD" }
+        distanceMiles: { type: number, nullable: true }
+
+    InsuranceCheckRequest:
+      type: object
+      required: [sessionId]
+      properties:
+        sessionId: { type: string }
+        provider: { type: string, example: "GEICO" }
+        policyNumber: { type: string }
+        insuranceCardUrl: { type: string, nullable: true }
+    InsuranceCheckResponse:
+      type: object
+      properties:
+        coverage: { type: string, enum: [full, partial, none] }
+        coveredAmount: { type: number, example: 150.0 }
+        customerOwed: { type: number, example: 70.0 }
+        explanations:
+          type: array
+          items: { type: string }
+
+    HoldSlotRequest:
+      type: object
+      required: [sessionId, offerId]
+      properties:
+        sessionId: { type: string }
+        offerId: { type: string }
+    HoldSlotResponse:
+      type: object
+      properties:
+        holdId: { type: string, example: "hold_9f4e7a13-2ab1-4f56-9b5a-3cd0a3d5fb8d" }
+        expiresAt: { type: string, format: date-time }
+        summary:
+          type: object
+          properties:
+            subtotal: { type: number, example: 220.0 }
+            covered: { type: number, example: 0.0 }
+            customerOwed: { type: number, example: 220.0 }
+            items:
+              type: array
+              items:
+                type: object
+                properties:
+                  code: { type: string, example: "labor" }
+                  amount: { type: number, example: 180.0 }
+
+    # ---------- ACP ----------
+    AcpCreateRequest:
+      type: object
+      required: [session_id, offer_id]
+      properties:
+        session_id: { type: string }
+        offer_id: { type: string }
+    AcpConfirmRequest:
+      type: object
+      properties:
+        payment_intent_id: { type: string, example: "pi_test_123" }
+        provider: { type: string, example: "stripe" }
+    AcpConfirmResponse:
+      type: object
+      properties:
+        id: { type: string }
+        status: { type: string, example: "succeeded" }
+
+    AcpSession:
+      type: object
+      description: "Amounts are in **cents** (minor units). Convert to dollars for display."
+      properties:
+        id: { type: string, example: "hold_..." }
+        status: { type: string, example: "ready_for_payment" }
+        currency: { type: string, example: "usd" }
+        buyer: { type: object, nullable: true }
+        payment_provider:
+          type: object
+          properties:
+            provider: { type: string, example: "stripe" }
+            supported_payment_methods:
+              type: array
+              items: { type: string, example: "card" }
+        line_items:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string, example: "li_labor" }
+              label: { type: string, example: "labor" }
+              quantity: { type: integer, example: 1 }
+              base_amount: { type: integer, example: 18000, description: "cents" }
+              discount: { type: integer, example: 0 }
+              subtotal: { type: integer, example: 18000 }
+              tax: { type: integer, example: 0 }
+              total: { type: integer, example: 18000 }
+        fulfillment_options:
+          type: array
+          items:
+            type: object
+            properties:
+              type: { type: string, example: "service" }
+              id: { type: string, example: "offr_123" }
+              title: { type: string, example: "Scheduled Mobile Service" }
+              subtitle: { type: string, example: "Technician will come to your location" }
+              subtotal: { type: integer, example: 22000 }
+              tax: { type: integer, example: 0 }
+              total: { type: integer, example: 22000 }
+              location_name: { type: string, nullable: true }
+              address: { type: string, nullable: true }
+        fulfillment_option_id: { type: string, example: "offr_123" }
+        totals:
+          type: array
+          items:
+            type: object
+            properties:
+              type: { type: string, example: "total" }
+              display_text: { type: string, example: "Total" }
+              amount: { type: integer, example: 22000 }
+        messages:
+          type: array
+          items: { type: string }
+        links:
+          type: array
+          items: { type: object }
+        expires_at: { type: string, format: date-time }
+
+security:
+  - bearerAuth: []
